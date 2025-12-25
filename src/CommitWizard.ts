@@ -40,8 +40,8 @@ export class CommitWizard {
      * @returns 向导收集的数据，若用户取消则返回 undefined
      */
     public async run(): Promise<WizardData | undefined> {
-        // 刷新配置（用户可能修改了 .sentinx.jsonc）
-        this.config = ConfigLoader.getConfig(true);
+        // 使用缓存配置（file watcher 已处理配置变更）
+        this.config = ConfigLoader.getConfig();
 
         // Step 1: 选择或输入单号
         const id = await this.stepSelectId();

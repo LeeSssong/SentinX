@@ -27,6 +27,9 @@ import { OwnershipGuard } from './OwnershipGuard';
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   console.log('SentinX (智效卫士) 已激活');
 
+  // 0. 预热配置缓存（后台异步，不阻塞激活）
+  setImmediate(() => ConfigLoader.getConfig());
+
   // 1. 部署 Git Hook (强制刷新，确保升级到 v2.0)
   await GitHookManager.deploy(true);
 

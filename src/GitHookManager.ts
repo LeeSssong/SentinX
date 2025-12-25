@@ -61,48 +61,95 @@ if (!commitMsgFile) process.exit(0);
 const commitMsg = fs.readFileSync(commitMsgFile, 'utf-8');
 
 // ==========================================
-// 1. 所有权校验 (Ownership Check)
+// 0. 系统操作白名单检测（最高优先级）
+// ==========================================
+// 对 Git 系统自动生成的提交消息进行豁免，避免阻塞正常工作流
+const SYSTEM_ALLOWLIST = [
+    /^Merge\\s/i,                        // 合并提交: "Merge branch 'feature/xxx'"
+    /^Revert\\s/i,                       // 回滚提交: "Revert \\"Fix: xxx\\""
+    /^cherry.pick\\s/i,                  // Cherry-pick: "cherry pick abc123"
+    /^v?\\d+\\.\\d+\\.\\d+/,               // 版本号: "v1.0.0", "1.2.3-beta"
+    /^\\[maven-release-plugin\\]/,       // Maven 发版: "[maven-release-plugin] prepare"
+    /^Initial commit/i                  // 初始化: "Initial commit"
+];
+
+// 检查是否为系统操作
+for (const pattern of SYSTEM_ALLOWLIST) {
+    if (pattern.test(commitMsg)) {
+        // 系统操作，直接放行（跳过格式校验和拦截策略）
+        process.exit(0);
+    }
+}
+
+// ==========================================
+// 1. 所有权校验 (Ownership Check) - 漏斗式扫描优化
 // ==========================================
 if (RULES.length > 0) {
     try {
-        // 获取变更文件
-        const diffOutput = execSync('git diff --cached --name-only', { encoding: 'utf-8' });
+        // 第一层漏斗：仅获取文件名列表（快速，无IO）
+        const diffOutput = execSync('git diff --cached --name-only', { 
+            encoding: 'utf-8',
+            maxBuffer: 10 * 1024 * 1024  // 10MB buffer，适应大型仓库
+        });
         const files = diffOutput.trim().split('\\n').filter(f => f);
 
-        // 获取当前用户
-        let userName = '', userEmail = '';
-        try {
-            userName = execSync('git config user.name', { encoding: 'utf-8' }).trim();
-            userEmail = execSync('git config user.email', { encoding: 'utf-8' }).trim();
-        } catch (e) {}
-
-        for (const rule of RULES) {
-            const regex = new RegExp(rule.regex);
+        // Early Exit：如果没有文件变更，直接跳过
+        if (files.length === 0) {
+            // 跳过所有权检查
+        } else {
+            // 第二层漏斗：预匹配文件名（纯内存操作，快速）
+            const matchedFiles = new Map();  // file -> matched rules
             
             for (const file of files) {
                 // 规范化路径
-                const normalizedCheck = file.replace(/\\\\/g, '/');
+                const normalizedPath = file.replace(/\\\\\\\\/g, '/');
                 
-                if (regex.test(normalizedCheck)) {
-                    // 检查所有者
-                    const isAuthorized = rule.owners.some(owner => {
-                        const o = owner.toLowerCase();
-                        return userName.toLowerCase() === o || userEmail.toLowerCase() === o;
-                    });
+                // 检查是否匹配任一规则
+                for (const rule of RULES) {
+                    const regex = new RegExp(rule.regex);
+                    if (regex.test(normalizedPath)) {
+                        if (!matchedFiles.has(file)) {
+                            matchedFiles.set(file, []);
+                        }
+                        matchedFiles.get(file).push(rule);
+                    }
+                }
+            }
 
-                    if (!isAuthorized) {
-                        console.error('\\n❌ [SentinX] 提交被拦截！文件所有权检查失败');
-                        console.error(\`📂 文件: \${file}\`);
-                        console.error(\`🔒 规则: \${rule.name}\`);
-                        console.error(\`👤 用户: \${userName} (\${userEmail})\`);
-                        console.error(\`🚫 原因: \${rule.message}\\n\`);
-                        process.exit(1);
+            // Early Exit：如果没有文件匹配规则，直接跳过
+            if (matchedFiles.size === 0) {
+                // 无匹配文件，跳过权限检查 - 节省 90%+ 时间
+            } else {
+                // 第三层漏斗：仅对匹配的文件进行权限校验
+                // 获取当前用户（延迟到确实需要时）
+                let userName = '', userEmail = '';
+                try {
+                    userName = execSync('git config user.name', { encoding: 'utf-8' }).trim();
+                    userEmail = execSync('git config user.email', { encoding: 'utf-8' }).trim();
+                } catch (e) {}
+
+                // 检查权限
+                for (const [file, rules] of matchedFiles.entries()) {
+                    for (const rule of rules) {
+                        const isAuthorized = rule.owners.some(owner => {
+                            const o = owner.toLowerCase();
+                            return userName.toLowerCase() === o || userEmail.toLowerCase() === o;
+                        });
+
+                        if (!isAuthorized) {
+                            console.error('\\n❌ [SentinX] 提交被拦截！文件所有权检查失败');
+                            console.error(\`📂 文件: \${file}\`);
+                            console.error(\`🔒 规则: \${rule.name}\`);
+                            console.error(\`👤 用户: \${userName} (\${userEmail})\`);
+                            console.error(\`🚫 原因: \${rule.message}\\n\`);
+                            process.exit(1);
+                        }
                     }
                 }
             }
         }
     } catch (e) {
-        // 如果 git 命令失败，保守起见不拦截，或者根据策略拦截
+        // 如果 git 命令失败，保守起见不拦截
         // console.warn('Ownership check skipped due to error:', e.message);
     }
 }

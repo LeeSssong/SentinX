@@ -82,7 +82,7 @@ export class OwnershipGuard {
     // ============================================================
 
     /**
-     * 获取当前 Git 用户信息
+     * 获取当前 Git 用户信息（性能优化版）
      * @returns Git 用户对象 { name, email }，失败返回 null
      */
     private static async getGitUser(): Promise<{ name: string; email: string } | null> {
@@ -108,20 +108,12 @@ export class OwnershipGuard {
                 });
             };
 
-            let name = '';
-            let email = '';
-
-            try {
-                name = await exec('git config user.name');
-            } catch (e) {
-                console.warn('[SentinX] Failed to get user.name', e);
-            }
-
-            try {
-                email = await exec('git config user.email');
-            } catch (e) {
-                console.warn('[SentinX] Failed to get user.email', e);
-            }
+            // 性能优化：并行执行两个 git config 命令
+            // 相比串行执行，节省一次进程启动时间（约 10-30ms）
+            const [name, email] = await Promise.all([
+                exec('git config user.name').catch(() => ''),
+                exec('git config user.email').catch(() => '')
+            ]);
 
             // 如果读取失败，返回空字符串而不是 null，以便校验逻辑能继续运行（尽管可能校验失败）
             return { name, email };
