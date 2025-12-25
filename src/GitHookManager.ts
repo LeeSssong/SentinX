@@ -158,24 +158,16 @@ if (RULES.length > 0) {
 // 2. 拦截策略校验 (Block/Format Check)
 // ==========================================
 if (BLOCK_MANUAL) {
-    // 强力模式：检查签名
+    // 强力模式：完全禁止命令行提交（检查 SentinX 签名）
     if (!commitMsg.includes(SIGNATURE)) {
         console.error('\\n⛔ [SentinX] 提交被拦截 (强力模式)');
         console.error('❌ 禁止使用命令行或第三方工具直接提交');
         console.error("💡 请使用 VS Code 左侧面板的 '✨ 规范提交' 按钮\\n");
         process.exit(1);
     }
-} else {
-    // 默认模式：格式校验
-    const formatRegex = /^\\[.+\\]\\[.+\\] .+/;
-    if (!formatRegex.test(commitMsg)) {
-        console.error('\\n⛔ [SentinX] 提交被拦截 (格式错误)');
-        console.error('📌 正确格式: [单号][类型] 描述');
-        console.error('📌 示例: [REQ-01][Fix] 修复登录Bug');
-        console.error("💡 建议使用 VS Code '✨ 规范提交' 按钮\\n");
-        process.exit(1);
-    }
 }
+// 注意: 当 BLOCK_MANUAL = false 时，跳过所有格式校验，允许任意格式的命令行提交
+// 所有权校验（如果有）不受此配置影响，已在上方执行
 
 process.exit(0);
 `;
