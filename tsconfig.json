@@ -1,0 +1,34 @@
+{
+    // TypeScript 编译配置 - 用于将 src/*.ts 编译为 out/*.js
+    "compilerOptions": {
+        // 编译目标: ES2020，兼容 Node.js 14+
+        "target": "ES2020",
+        // 模块系统: CommonJS，VS Code 扩展标准格式
+        "module": "commonjs",
+        // 输出目录: 编译后的 JS 文件存放位置
+        "outDir": "out",
+        // 启用严格类型检查，减少运行时错误
+        "strict": true,
+        // 允许导入 JSON 文件（用于读取配置）
+        "resolveJsonModule": true,
+        // 允许 ES 模块语法与 CommonJS 互操作
+        "esModuleInterop": true,
+        // 跳过第三方库的类型检查，加速编译
+        "skipLibCheck": true,
+        // 确保导入语句的大小写与文件系统一致
+        "forceConsistentCasingInFileNames": true,
+        // 生成 .d.ts 声明文件（可选，用于类型提示）
+        "declaration": true,
+        // 源码根目录
+        "rootDir": "src"
+    },
+    // 指定需要编译的文件
+    "include": [
+        "src/**/*"
+    ],
+    // 排除不需要编译的目录
+    "exclude": [
+        "node_modules",
+        "out"
+    ]
+}

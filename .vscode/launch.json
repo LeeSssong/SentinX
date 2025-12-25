@@ -1,0 +1,25 @@
+{
+    // VS Code 调试配置 - 用于启动扩展开发宿主进行调试
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // 配置名称，显示在调试下拉菜单中
+            "name": "Run Extension",
+            // 调试类型: extensionHost 是 VS Code 扩展专用的调试器
+            "type": "extensionHost",
+            "request": "launch",
+            // 传递给扩展开发宿主的参数
+            // --extensionDevelopmentPath 指定当前工作区为扩展源码目录
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}",
+                "${workspaceFolder}/debug-workspace"
+            ],
+            // 输出目录，与 tsconfig.json 中的 outDir 保持一致
+            "outFiles": [
+                "${workspaceFolder}/out/**/*.js"
+            ],
+            // 启动前执行的任务: 先编译 TypeScript
+            "preLaunchTask": "npm: watch"
+        }
+    ]
+}

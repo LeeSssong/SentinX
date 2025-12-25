@@ -1,0 +1,150 @@
+{
+  "name": "sentinx",
+  "displayName": "SentinX (智效卫士)",
+  "description": "专为银行柜面系统 (ATLR) 和线下渠道系统 (AOCS) 定制的规范化 Git 提交工具",
+  "version": "1.0.0",
+  "publisher": "atlr-aocs",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "commit",
+    "ATLR",
+    "AOCS",
+    "银行"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:sentinX.commit",
+    "onCommand:sentinX.generateConfig"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sentinX.commit",
+        "title": "✨ 规范提交",
+        "icon": "$(git-commit)"
+      },
+      {
+        "command": "sentinX.generateConfig",
+        "title": "SentinX: 生成配置文件",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "sentinX.deployHook",
+        "title": "SentinX: 重新部署 Git Hook (修复)"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "sentinX.commit",
+          "group": "navigation",
+          "when": "scmProvider == git"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SentinX",
+      "properties": {
+        "sentinX.config": {
+          "type": "object",
+          "default": {
+            "gitHook": {
+              "blockManualCommits": false
+            },
+            "branding": {
+              "maintainer": "ATLR&AOCS技术团队",
+              "showFooter": true
+            },
+            "messageTemplate": "[{id}][{type}] {msg}",
+            "lengthLimit": {
+              "min": 10,
+              "max": 100,
+              "strategy": "chinese-weighted"
+            },
+            "types": [
+              {
+                "label": "Feat",
+                "description": "✨ 新功能 (ATLR/AOCS 业务需求)"
+              },
+              {
+                "label": "Fix",
+                "description": "🐛 修缺陷 (生产/测试 BUG)"
+              },
+              {
+                "label": "Docs",
+                "description": "📚 改文档 (不涉及代码)"
+              },
+              {
+                "label": "Refactor",
+                "description": "♻️ 重构 (不改变业务逻辑)"
+              }
+            ],
+            "checklist": [
+              "✅ [ATLR] 柜面端模拟器运行通过",
+              "✅ [AOCS] 线下渠道联调环境验证通过",
+              "✅ 已清理所有 console.log 及生产敏感调试代码",
+              "✅ 核心逻辑已按照规范添加注释"
+            ],
+            "bypassReasons": [
+              "🔥 生产环境紧急修复 (Hotfix)",
+              "🛠️ 仅用于测试环境调试",
+              "👑 项目经理/架构师特批"
+            ],
+            "sensitiveFiles": [
+              {
+                "category": "柜面核心鉴权 (ATLR)",
+                "glob": "src/views/auth/**",
+                "riskLevel": "High",
+                "mentions": [
+                  "@GroupLeader"
+                ]
+              },
+              {
+                "category": "渠道支付网关 (AOCS)",
+                "glob": "src/api/payment/**",
+                "riskLevel": "Critical",
+                "mentions": [
+                  "@PM",
+                  "@Architect"
+                ]
+              }
+            ],
+            "effortCheck": {
+              "maxFileCount": 50,
+              "maxLineCount": 1000,
+              "warningTag": "⚠️ [LARGE_CHANGE]"
+            },
+            "ownership": {
+              "enableLock": false,
+              "rules": []
+            }
+          },
+          "description": "SentinX 核心配置（内置默认值，用户可通过 .sentinx.jsonc 覆盖）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npx vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.2.0",
+    "minimatch": "^9.0.3"
+  }
+}
